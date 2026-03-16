@@ -154,10 +154,12 @@ select {
     padding: 15px 40px;
     font-size: 1.5em;
     text-decoration: none;
+    border: none;
     border-radius: 50px;
     transition: transform 0.2s, background-color 0.2s;
     box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
     font-weight: bold;
+    cursor: pointer;
 }
 
 .play-btn:hover {

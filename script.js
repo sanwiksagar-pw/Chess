@@ -7,6 +7,12 @@ var $moveHistory = $('#move-history');
 var $thinking = $('#thinking');
 var capturedPieces = { w: [], b: [] };
 var moveCount = 0;
+var boardInitialized = false;
+
+// Analytics
+var analytics = null;
+var gameSessionId = null;
+var gameStartTime = null;
 
 // Set a random soothing background color on load
 function setRandomTheme() {
@@ -17,59 +23,127 @@ function setRandomTheme() {
 }
 setRandomTheme();
 
+// Screen navigation
+function showGameScreen() {
+    $('#homeScreen').hide();
+    $('#gameScreen').show();
+    
+    // Initialize board on first show
+    if (!boardInitialized) {
+        initializeBoard();
+        boardInitialized = true;
+    } else {
+        board.resize();
+    }
+    
+    // Start new game session
+    startNewGameSession();
+}
+
+function showHomeScreen() {
+    $('#gameScreen').hide();
+    $('#homeScreen').show();
+}
+
+// Initialize analytics
+function initializeAnalytics() {
+    try {
+        analytics = AnalyticsManager.getInstance();
+        var playerId = 'player_' + Date.now();
+        analytics.initialize('chess_game', playerId);
+        console.log('[Chess] Analytics initialized');
+    } catch (error) {
+        console.warn('[Chess] Analytics not available:', error);
+    }
+}
+
+// Start a new game session
+function startNewGameSession() {
+    if (!analytics) return;
+    
+    gameSessionId = 'game_' + Date.now();
+    gameStartTime = Date.now();
+    
+    analytics.startLevel(gameSessionId);
+    analytics.addRawMetric('game_type', 'vs_ai');
+    console.log('[Chess] Game session started:', gameSessionId);
+}
+
+// End current game session
+function endGameSession(outcome, winner) {
+    if (!analytics || !gameSessionId) return;
+    
+    var timeTaken = Date.now() - gameStartTime;
+    var successful = (outcome === 'checkmate' && winner === 'white');
+    var xpEarned = calculateXP(outcome, winner, moveCount, timeTaken);
+    
+    analytics.endLevel(gameSessionId, successful, timeTaken, xpEarned);
+    analytics.addRawMetric('outcome', outcome);
+    analytics.addRawMetric('winner', winner || 'none');
+    analytics.addRawMetric('total_moves', moveCount);
+    analytics.addRawMetric('white_captures', capturedPieces.w.length);
+    analytics.addRawMetric('black_captures', capturedPieces.b.length);
+    analytics.addRawMetric('time_seconds', Math.floor(timeTaken / 1000));
+    
+    analytics.submitReport();
+    console.log('[Chess] Game session ended:', gameSessionId, outcome);
+}
+
+// Calculate XP based on game performance
+function calculateXP(outcome, winner, moves, timeMs) {
+    var xp = 0;
+    
+    if (outcome === 'checkmate') {
+        if (winner === 'white') {
+            xp = 100; // Win bonus
+            // Bonus for efficiency (fewer moves)
+            if (moves < 30) xp += 50;
+            else if (moves < 50) xp += 25;
+        } else {
+            xp = 25; // Participation points
+        }
+    } else if (outcome === 'draw') {
+        xp = 50; // Draw points
+    }
+    
+    return xp;
+}
+
+// Track individual moves
+function trackMove(move, isPlayerMove) {
+    if (!analytics || !gameSessionId) return;
+    
+    var taskId = 'move_' + moveCount;
+    var moveDescription = move.san + ' (' + move.from + '->' + move.to + ')';
+    var actor = isPlayerMove ? 'player' : 'ai';
+    
+    analytics.recordTask(
+        gameSessionId,
+        taskId,
+        moveDescription,
+        actor,
+        actor,
+        0,
+        1 // 1 XP per move
+    );
+}
+
+// Event listeners for navigation
+$('#playNowBtn').on('click', showGameScreen);
+$('#homeBtn').on('click', showHomeScreen);
+
+// Initialize analytics on page load
+initializeAnalytics();
+
 // Piece Unicode symbols for captured pieces display
 var pieceSymbols = {
     'p': '♟', 'n': '♞', 'b': '♝', 'r': '♜', 'q': '♛', 'k': '♚',
     'P': '♙', 'N': '♘', 'B': '♗', 'R': '♖', 'Q': '♕', 'K': '♔'
 };
 
-// Check if running locally via file:// protocol
-if (window.location.protocol === 'file:') {
-    alert('Warning: Stockfish AI may not work when opening the file directly due to browser security restrictions. Please run this on a local server (e.g., using VS Code Live Server or python -m http.server).');
-}
-
-// Initialize Stockfish
-// We use a web worker to run Stockfish in a separate thread so it doesn't freeze the UI
-var stockfish = new Worker('stockfish.js');
+// Stockfish variables
+var stockfish = null;
 var stockfishReady = false;
-
-stockfish.postMessage('uci');
-stockfish.postMessage('isready');
-
-stockfish.onmessage = function(event) {
-    // console.log(event.data); // Debugging Stockfish output
-
-    if (event.data === 'readyok') {
-        stockfishReady = true;
-    }
-
-    // Detect the best move found by Stockfish
-    if (event.data.startsWith('bestmove')) {
-        $thinking.hide();
-        var bestMove = event.data.split(' ')[1];
-        
-        if (bestMove === '(none)' || !bestMove) {
-            updateStatus();
-            return;
-        }
-        
-        // Make the move on the board
-        var moveObj = game.move({
-            from: bestMove.substring(0, 2),
-            to: bestMove.substring(2, 4),
-            promotion: bestMove.length > 4 ? bestMove.substring(4, 5) : 'q'
-        });
-
-        if (moveObj) {
-            addMoveToHistory(moveObj);
-            updateCapturedPieces(moveObj);
-        }
-
-        // Update the board position
-        board.position(game.fen());
-        updateStatus();
-    }
-};
 
 function onDragStart (source, piece, position, orientation) {
     // do not pick up pieces if the game is over
@@ -97,6 +171,7 @@ function onDrop (source, target) {
 
     addMoveToHistory(move);
     updateCapturedPieces(move);
+    trackMove(move, true); // Track player move
     updateStatus();
 
     // If the game isn't over, let the AI make a move
@@ -216,11 +291,14 @@ function updateStatus () {
     // checkmate?
     if (game.in_checkmate()) {
         status = 'Game over, ' + moveColor + ' is in checkmate.';
+        var winner = (moveColor === 'White') ? 'black' : 'white';
+        endGameSession('checkmate', winner);
     }
 
     // draw?
     else if (game.in_draw()) {
         status = 'Game over, drawn position';
+        endGameSession('draw', null);
     }
 
     // game still on
@@ -237,32 +315,92 @@ function updateStatus () {
     $fen.html(game.fen());
 }
 
-var config = {
-    draggable: true,
-    position: 'start',
-    onDragStart: onDragStart,
-    onDrop: onDrop,
-    onSnapEnd: onSnapEnd,
-    onMouseoutSquare: onMouseoutSquare,
-    onMouseoverSquare: onMouseoverSquare
-};
+function initializeBoard() {
+    var config = {
+        draggable: true,
+        position: 'start',
+        onDragStart: onDragStart,
+        onDrop: onDrop,
+        onSnapEnd: onSnapEnd,
+        onMouseoutSquare: onMouseoutSquare,
+        onMouseoverSquare: onMouseoverSquare
+    };
 
-board = Chessboard('myBoard', config);
+    board = Chessboard('myBoard', config);
 
-// Ensure board is resized correctly on load
-setTimeout(function() {
-    board.resize();
-}, 100);
+    // Ensure board is resized correctly on load
+    setTimeout(function() {
+        board.resize();
+    }, 100);
 
-updateStatus();
+    updateStatus();
 
-// Make board responsive
-$(window).resize(function() {
-    board.resize();
-});
+    // Make board responsive
+    $(window).resize(function() {
+        board.resize();
+    });
+}
+
+// Check if running locally via file:// protocol
+if (window.location.protocol === 'file:') {
+    alert('Warning: Stockfish AI may not work when opening the file directly due to browser security restrictions. Please run this on a local server (e.g., using VS Code Live Server or python -m http.server).');
+}
+
+// Initialize Stockfish when page loads
+initializeStockfish();
+
+function initializeStockfish() {
+    // We use a web worker to run Stockfish in a separate thread so it doesn't freeze the UI
+    stockfish = new Worker('stockfish.js');
+    stockfishReady = false;
+
+    stockfish.postMessage('uci');
+    stockfish.postMessage('isready');
+
+    stockfish.onmessage = function(event) {
+        // console.log(event.data); // Debugging Stockfish output
+
+        if (event.data === 'readyok') {
+            stockfishReady = true;
+        }
+
+        // Detect the best move found by Stockfish
+        if (event.data.startsWith('bestmove')) {
+            $thinking.hide();
+            var bestMove = event.data.split(' ')[1];
+            
+            if (bestMove === '(none)' || !bestMove) {
+                updateStatus();
+                return;
+            }
+            
+            // Make the move on the board
+            var moveObj = game.move({
+                from: bestMove.substring(0, 2),
+                to: bestMove.substring(2, 4),
+                promotion: bestMove.length > 4 ? bestMove.substring(4, 5) : 'q'
+            });
+
+            if (moveObj) {
+                addMoveToHistory(moveObj);
+                updateCapturedPieces(moveObj);
+                trackMove(moveObj, false); // Track AI move
+            }
+
+            // Update the board position
+            board.position(game.fen());
+            updateStatus();
+        }
+    };
+}
 
 // Event Listeners
 $('#resetBtn').on('click', function() {
+    // End current session if active
+    if (gameSessionId && !game.game_over()) {
+        endGameSession('reset', null);
+    }
+    
     game.reset();
     board.start();
     capturedPieces = { w: [], b: [] };
@@ -271,6 +409,9 @@ $('#resetBtn').on('click', function() {
     displayCapturedPieces();
     $thinking.hide();
     updateStatus();
+    
+    // Start new session
+    startNewGameSession();
 });
 
 $('#flipBtn').on('click', function() {
