@@ -4,9 +4,13 @@ body {
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    background-color: #2c3e50; /* Fallback color */
+    background: url('img/chess_bg.jpg') no-repeat center center fixed;
+    background-size: cover;
     color: #ecf0f1;
     margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
     transition: background-color 0.5s ease;
 }
 
@@ -16,30 +20,43 @@ body {
 
 .container {
     text-align: center;
-    background-color: #34495e31;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-    max-width: 900px;
-    width: 95%; /* Ensure it doesn't touch edges on small screens if max-width isn't hit */
+    background: rgba(26, 26, 46, 0.85);
+    backdrop-filter: blur(10px);
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    max-width: 1100px;
+    width: 95%;
+    margin: 20px auto;
 }
 
 h1 {
     margin-top: 0;
-    margin-bottom: 10px;
-    font-size: 2em;
+    margin-bottom: 15px;
+    font-size: 2.2em;
+    color: #f4d03f;
+    text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
+    font-weight: 600;
 }
 
 h3 {
     margin-top: 0;
-    color: #f1c40f;
-    font-size: 1em;
+    color: #f4d03f;
+    font-size: 1.1em;
+    text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.6);
 }
 
 #status {
-    margin-bottom: 10px;
+    margin-bottom: 15px;
     font-weight: bold;
-    color: #f1c40f;
+    color: #f4d03f;
+    font-size: 1.1em;
+    text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.6);
+    padding: 8px;
+    background: rgba(244, 208, 63, 0.15);
+    border-radius: 8px;
+    display: inline-block;
 }
 
 .game-area {
@@ -52,25 +69,53 @@ h3 {
 
 #myBoard {
     width: 100%;
-    max-width: 400px;
+    max-width: 450px;
     flex-shrink: 0;
     touch-action: none;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    border: 3px solid rgba(244, 208, 63, 0.3);
 }
 
 .side-panel {
-    width: 150px;
+    width: 160px;
     text-align: left;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 #move-history {
     max-height: 400px;
     overflow-y: auto;
-    font-family: monospace;
-    font-size: 0.85em;
-    line-height: 1.6;
-    background: rgba(0,0,0,0.2);
-    padding: 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9em;
+    line-height: 1.8;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ecf0f1;
+}
+
+#move-history::-webkit-scrollbar {
+    width: 8px;
+}
+
+#move-history::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
     border-radius: 4px;
+}
+
+#move-history::-webkit-scrollbar-thumb {
+    background: rgba(244, 208, 63, 0.6);
+    border-radius: 4px;
+}
+
+#move-history::-webkit-scrollbar-thumb:hover {
+    background: rgba(244, 208, 63, 0.8);
 }
 
 .move-entry {
@@ -78,16 +123,22 @@ h3 {
 }
 
 .captured-pieces {
-    margin-bottom: 10px;
-    font-size: 1.5em;
-    min-height: 30px;
+    margin-bottom: 15px;
+    font-size: 1.6em;
+    min-height: 35px;
+    padding: 8px;
+    background: rgba(244, 208, 63, 0.1);
+    border-radius: 6px;
+    border: 1px solid rgba(244, 208, 63, 0.2);
 }
 
 .thinking {
-    margin-top: 10px;
+    margin-top: 15px;
     font-weight: bold;
-    color: #3498db;
+    color: #64b5f6;
+    font-size: 1.1em;
     animation: pulse 1.5s ease-in-out infinite;
+    text-shadow: 0 0 10px rgba(100, 181, 246, 0.5);
 }
 
 @keyframes pulse {
@@ -104,17 +155,44 @@ h3 {
 }
 
 button {
-    padding: 8px 16px;
-    background-color: #27ae60;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     cursor: pointer;
     font-size: 14px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 button:hover {
-    background-color: #2ecc71;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+}
+
+button:active {
+    transform: translateY(0);
+}
+
+#homeBtn {
+    background: linear-gradient(135deg, #7f8c8d 0%, #5a6268 100%);
+    box-shadow: 0 4px 15px rgba(127, 140, 141, 0.4);
+}
+
+#homeBtn:hover {
+    box-shadow: 0 6px 20px rgba(127, 140, 141, 0.6);
+}
+
+#resetBtn {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+}
+
+#resetBtn:hover {
+    box-shadow: 0 6px 20px rgba(245, 87, 108, 0.6);
 }
 
 select {
@@ -129,60 +207,118 @@ select {
 }
 
 /* Home Page Styles */
-.home-container {
-    max-width: 600px;
-    padding: 40px;
+.home-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
 }
 
-.main-title {
-    font-size: 3.5em;
-    margin-bottom: 10px;
-    color: #ecf0f1;
-    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+.home-bg-wrapper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
 }
 
-.subtitle {
-    font-size: 1.2em;
-    color: #bdc3c7;
-    margin-bottom: 40px;
+.home-bg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
 }
 
-.play-btn {
-    display: inline-block;
-    background-color: #27ae60;
-    color: white;
-    padding: 15px 40px;
-    font-size: 1.5em;
-    text-decoration: none;
-    border: none;
-    border-radius: 50px;
-    transition: transform 0.2s, background-color 0.2s;
-    box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
-    font-weight: bold;
-    cursor: pointer;
+/* Mobile background - show on mobile devices */
+.home-bg-mobile {
+    display: block;
 }
 
-.play-btn:hover {
-    background-color: #2ecc71;
-    transform: translateY(-3px);
+/* Desktop background - hide on mobile */
+.home-bg-desktop {
+    display: none;
 }
 
-.features {
-    margin-top: 50px;
+/* Show desktop bg on larger screens */
+@media (min-width: 768px) {
+    .home-bg-mobile {
+        display: none;
+    }
+    .home-bg-desktop {
+        display: block;
+    }
+}
+
+.home-content {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
     display: flex;
-    justify-content: center;
-    gap: 20px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    height: 100vh;
+    padding-bottom: 1vh;
 }
 
-.feature-item {
-    background-color: rgba(255,255,255,0.1);
-    padding: 10px 20px;
-    border-radius: 20px;
-    font-size: 0.9em;
-    color: #ecf0f1;
+.logo-button-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    position: relative;
 }
 
+.game-logo {
+    width: 55vw;
+    height: auto;
+    filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.7));
+    margin-bottom: -5vh;
+    z-index: 1;
+}
+
+.play-btn-img {
+    width: 35vw;
+    height: auto;
+    cursor: pointer;
+    transition: transform 0.2s, filter 0.2s;
+    filter: drop-shadow(0 8px 20px rgba(244, 208, 63, 0.6));
+    z-index: 2;
+    position: relative;
+}
+
+/* Landscape mode - use smaller sizes */
+@media (orientation: landscape) {
+    .game-logo {
+        width: 25vw;
+        margin-bottom: -3vh;
+    }
+    
+    .play-btn-img {
+        width: 16vw;
+    }
+}
+
+.play-btn-img:hover {
+    transform: translateY(-5px) scale(1.05);
+    filter: drop-shadow(0 12px 30px rgba(244, 208, 63, 0.9));
+}
+
+.play-btn-img:active {
+    transform: translateY(-2px) scale(1.02);
+}
+
+/* Keep consistent sizing across all devices */
+/* Mobile/tablet responsive design */
 @media (max-width: 768px) {
     .game-area {
         flex-direction: column;
@@ -191,9 +327,9 @@ select {
 
     .side-panel {
         width: 100%;
-        max-width: 400px;
+        max-width: 450px;
         text-align: center;
-        margin-bottom: 10px;
+        margin-bottom: 15px;
     }
     
     .captured-pieces {
@@ -204,20 +340,31 @@ select {
     #move-history {
         width: 100%;
         box-sizing: border-box;
-        max-height: 150px;
+        max-height: 200px;
     }
 
     .controls {
         flex-wrap: wrap;
+        gap: 8px;
     }
     
     .container {
-        padding: 10px;
+        padding: 15px;
         width: 100%;
         box-sizing: border-box;
+        margin: 10px;
     }
     
     h1 {
-        font-size: 1.5em;
+        font-size: 1.8em;
+    }
+    
+    button {
+        padding: 10px 16px;
+        font-size: 13px;
+    }
+    
+    #myBoard {
+        max-width: 95vw;
     }
 }

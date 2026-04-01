@@ -12,18 +12,16 @@
 <body>
 
     <!-- Home Screen -->
-    <div id="homeScreen" class="container home-container">
-        <h1 class="main-title">♟️ Chess Master</h1>
-        <p class="subtitle">Challenge the Stockfish AI Engine</p>
-        
-        <div class="menu-options">
-            <button id="playNowBtn" class="play-btn">Play Now</button>
+    <div id="homeScreen" class="home-screen">
+        <div class="home-bg-wrapper">
+            <img src="img/chess_bg.jpg" alt="Chess Master Background" class="home-bg home-bg-mobile">
+            <img src="img/chess_bg.jpg" alt="Chess Master Background" class="home-bg home-bg-desktop">
         </div>
-        
-        <div class="features">
-            <div class="feature-item">🤖 Powerful AI</div>
-            <div class="feature-item">↩️ Undo Moves</div>
-            <div class="feature-item">📜 Move History</div>
+        <div class="home-content">
+            <div class="logo-button-group">
+                <img src="img/Chess_txt.png" alt="Chess Master Logo" class="game-logo">
+                <img src="img/Play_ButtonChess.png" alt="Play Button" id="playNowBtn" class="play-btn-img">
+            </div>
         </div>
     </div>
 
@@ -50,7 +48,6 @@
             <button id="undoBtn">⬅️ Undo Move</button>
         </div>
         <div id="thinking" class="thinking" style="display: none;">🤔 AI is thinking...</div>
-        <div id="fen" style="margin-top: 10px; font-family: monospace; font-size: 0.8em; color: #888;"></div>
     </div>
 
     <!-- jQuery (Required for Chessboard.js) -->
